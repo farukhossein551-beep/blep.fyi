@@ -31,7 +31,7 @@ jobs:
 
   android:
     name: Build Android (phone + wear)
-    runs-on: ubuntu-latest # Android SDK is preinstalled on GitHub ubuntu runners
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: app
@@ -43,6 +43,15 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew :androidApp:assembleDebug :wearApp:assembleDebug --stacktrace
+
+      - name: Upload Android APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: blep-android-apks
+          path: |
+            app/androidApp/build/outputs/apk/debug/*.apk
+            app/wearApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
 
   apple:
     name: Compile Apple targets (iOS + watchOS)
@@ -66,14 +75,7 @@ jobs:
 
   swift-apps:
     name: Build Swift apps (iOS + watchOS)
-    # macOS 15 ships Xcode 16, which reads XcodeGen's project format (objectVersion 77).
     runs-on: macos-15
-    # Compose Multiplatform 1.11 hard-references an iOS-18 UIKit symbol
-    # (UIViewLayoutRegion) without an @available guard, so the Swift app fails to link
-    # below iOS 18. Fix: a `-Wl,-U,_OBJC_CLASS_$_UIViewLayoutRegion` linker flag in
-    # iosApp/project.yml lets that one symbol resolve dynamically at runtime (CMP
-    # guards it), keeping the iOS 15 floor. Remove that flag once CMP weak-links it.
-    # Track: JetBrains/compose-multiplatform#4821 (CMP-10179).
     defaults:
       run:
         working-directory: app
